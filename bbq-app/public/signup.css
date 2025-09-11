@@ -5,12 +5,13 @@ html, body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
-        Arial, sans-serif;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
+    Arial, sans-serif;
 }
 
 .signup-section {
-    height: 100%;
+  height: 100vh;
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,14 +24,14 @@ html, body {
 /* Form Container */
 form {
   background: rgba(255, 255, 255, 0.96);
-  padding: 56px 44px; /* more breathing room */
+  padding: 56px 44px;
   border-radius: 24px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   max-width: 460px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 28px; /* consistent large gaps between sections */
+  gap: 28px;
   animation: fadeIn 0.8s ease;
   backdrop-filter: blur(6px);
 }
@@ -48,24 +49,21 @@ form p.subtitle {
   text-align: center;
   font-size: 15px;
   color: #6b7280;
-  margin: -8px 0 12px; /* tighter spacing under heading */
+  margin: -8px 0 12px;
 }
 
-/* Group spacing for inputs */
 form div {
   display: flex;
   flex-direction: column;
-  gap: 6px; /* small gap between label and input */
+  gap: 6px;
 }
 
-/* Labels */
 label {
   font-weight: 600;
   font-size: 18px;
   color: #374151;
 }
 
-/* Inputs */
 input {
   padding: 14px 16px;
   border: 1px solid #d1d5db;
@@ -83,7 +81,6 @@ input:focus {
   transform: scale(1.01);
 }
 
-/* Button */
 button {
   padding: 18px;
   background: linear-gradient(135deg, #ef4444, #f87171);
@@ -95,7 +92,7 @@ button {
   cursor: pointer;
   transition: all 0.25s ease;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
-  margin-top: 10px; /* separates button clearly from inputs */
+  margin-top: 10px;
 }
 
 button:hover {
@@ -109,8 +106,6 @@ button:active {
   box-shadow: 0 3px 10px rgba(220, 38, 38, 0.4);
 }
 
-
-/* Confirmation Text */
 #confirmation {
   color: green;
   font-size: 14px;
@@ -118,8 +113,75 @@ button:active {
   margin-top: 8px;
 }
 
-/* Subtle Fade Animation */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Responsive Styles --- */
+
+/* Tablets */
+@media (max-width: 800px) {
+  .signup-section {
+    padding: 20px;
+    background-attachment: scroll;
+  }
+  form {
+    max-width: 95vw;
+    padding: 36px 18px;
+    border-radius: 18px;
+    gap: 20px;
+  }
+  form h2 {
+    font-size: 24px;
+  }
+  label {
+    font-size: 16px;
+  }
+  input {
+    font-size: 15px;
+    padding: 12px 12px;
+  }
+  button {
+    font-size: 16px;
+    padding: 14px;
+  }
+}
+
+/* Phones */
+@media (max-width: 500px) {
+  .signup-section {
+    padding: 8px;
+    min-height: 100vh;
+    background-position: center top;
+  }
+  form {
+    max-width: 100vw;
+    padding: 18px 6px;
+    border-radius: 12px;
+    gap: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+  }
+  form h2 {
+    font-size: 18px;
+  }
+  form p.subtitle {
+    font-size: 12px;
+  }
+  label {
+    font-size: 14px;
+  }
+  input {
+    font-size: 14px;
+    padding: 10px 8px;
+    border-radius: 8px;
+  }
+  button {
+    font-size: 15px;
+    padding: 12px;
+    border-radius: 10px;
+  }
+  #confirmation {
+    font-size: 12px;
+  }
 }
