@@ -9,6 +9,10 @@ const PORT = process.env.PORT || 4000;
 app.use(bodyParser.json());
 app.use(express.static("public"));
 
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "bbq.html"));
+});
+
 const filePath = path.join(__dirname, "signups.csv");
 
 if (!fs.existsSync(filePath)) {
