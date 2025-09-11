@@ -16,12 +16,12 @@ if (!fs.existsSync(filePath)) {
 }
 
 app.post("/signup", (req, res) => {
-  const { name, email, tickets } = req.body;
-  if (!name || !email || !tickets) {
+  const { name, email, invitedBy, tickets } = req.body;
+  if (!name || !email || !invitedBy || !tickets) {
     return res.status(400).json({ error: "Missing fields" });
   }
 
-  const row = `"${name}","${email}",${tickets},"${new Date().toISOString()}"\n`;
+  const row = `"${name}","${email}","${invitedBy}", ${tickets},"${new Date().toISOString()}"\n`;
   fs.appendFileSync(filePath, row);
 
   res.json({ success: true, message: "Saved to Excel file" });
