@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Backyard BBQ</title>
+    <link rel="stylesheet" href="signup.css">
+</head>
+<body>
+<section class="signup-section">
+  <form id="signup-form">
+    <h2>Reserve Your Spot</h2>
+    <div>
+      <label for="name">Name</label>
+      <input id="name" type="text" required>
+    </div>
+    <div>
+      <label for="email">Email</label>
+      <input id="email" type="email" required>
+    </div>
+    <div>
+      <label for="invitedBy">Who invited you?</label>
+      <input id="invitedBy" type="text" required>
+    </div>
+    <div>
+      <label for="tickets">Tickets</label>
+      <input id="tickets" type="number" min="1" max="10" value="1" required>
+    </div>
+    <button type="submit">Proceed to Payment</button>
+    <p id="confirmation"></p>
+  </form>
+</section>
+
+</html>
