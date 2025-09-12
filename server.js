@@ -68,6 +68,18 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bbq.html"));
 });
 
+app.post("/signup", (req, res) => {
+  const { name, email, invitedBy, tickets } = req.body;
+  if (!name || !email || !invitedBy || !tickets) {
+    return res.status(400).json({ error: "Missing fields" });
+  }
+
+  const row = `"${name}","${email}","${invitedBy}", ${tickets},"${new Date().toISOString()}"\n`;
+  fs.appendFileSync(filePath, row);
+
+  res.json({ success: true, message: "Saved to Excel file" });
+});
+
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
 // STRIPE PAYMENT INTEGRATION
