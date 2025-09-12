@@ -15,86 +15,98 @@ const transporter = nodemailer.createTransport({
   service: "gmail", // or "hotmail", "outlook", or custom SMTP
   auth: {
     user: process.env.EMAIL_USER, // your email
-    pass: process.env.EMAIL_PASS  // app password
-  }
+    pass: process.env.EMAIL_PASS, // app password
+  },
 });
 
 // Stripe webhook endpoint
-app.post("/webhook", express.raw({ type: "application/json" }), async (req, res) => {
-  const sig = req.headers["stripe-signature"];
-  let event;
-
-  try {
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET
-    );
-  } catch (err) {
-    console.error("⚠️ Webhook signature verification failed:", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
-  }
-
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object;
-    const { name, email, invitedBy, tickets } = session.metadata;
-    const ticketCode = session.id; // Stripe session id is unique
-
-    // 1) Generate a QR
-    const qrDataUrl = await QRCode.toDataURL(ticketCode, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      scale: 5
-    });
-    console.log("🧾 QR generated (data URL length):", qrDataUrl.length);
+app.post(
+  "/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    const sig = req.headers["stripe-signature"];
+    let event;
 
     try {
-      const r = await fetch(process.env.SHEET_WEBAPP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          secret: process.env.SHEET_SHARED_SECRET, // matches Apps Script EXPECTED
-          name,
-          email,
-          invitedBy,
-          tickets,
-          ticketCode,
-          status: "PAID"
-        })
-      });
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        sig,
+        process.env.STRIPE_WEBHOOK_SECRET
+      );
+    } catch (err) {
+      console.error("⚠️ Webhook signature verification failed:", err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
 
-      const j = await r.json();
-      if (!j.ok) {
-        console.error("❌ Sheet append error:", j.err);
-      } else {
-        console.log("✅ Saved signup to Google Sheets:", name, email);
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      const { name, email, invitedBy, tickets } = session.metadata;
+      const ticketCode = session.id; // Stripe session id is unique
+
+      // 1) Generate a QR
+      const qrDataUrl = await QRCode.toDataURL(ticketCode, {
+        errorCorrectionLevel: "M",
+        margin: 1,
+        scale: 5,
+      });
+      console.log("🧾 QR generated (data URL length):", qrDataUrl.length);
+
+      try {
+        const r = await fetch(process.env.SHEET_WEBAPP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            secret: process.env.SHEET_SHARED_SECRET, // matches Apps Script EXPECTED
+            name,
+            email,
+            invitedBy,
+            tickets,
+            ticketCode,
+            status: "PAID",
+          }),
+        });
+
+        const j = await r.json();
+        if (!j.ok) {
+          console.error("❌ Sheet append error:", j.err);
+        } else {
+          console.log("✅ Saved signup to Google Sheets:", name, email);
+        }
+      } catch (err) {
+        console.error("Error posting to sheet:", err);
       }
-    } catch (err) {
-      console.error("Error posting to sheet:", err);
+
+      // Sending email
+      try {
+        await transporter.sendMail({
+          from: `"2930 Unwin Road BBQs" <${process.env.EMAIL_USER}>`,
+          to: email,
+          subject: "Your BBQ Ticket 🎟️",
+          html: `
+    <h2>Thanks ${name}!</h2>
+    <p>Your ticket is confirmed.</p>
+    <p>Show this QR code at the entrance:</p>
+    <img src="cid:ticketqr" alt="QR Code"/>
+    <p>Ticket Code: <b>${ticketCode}</b></p>
+  `,
+          attachments: [
+            {
+              filename: "ticket.png",
+              content: base64Data,
+              encoding: "base64",
+              cid: "ticketqr",
+            },
+          ],
+        });
+        console.log(`📧 Ticket email sent to ${email}`);
+      } catch (err) {
+        console.error("❌ Error sending email:", err);
+      }
     }
 
-    // Sending email
-    try {
-      await transporter.sendMail({
-        from: `"2930 Unwin Road BBQs" <${process.env.EMAIL_USER}>`,
-        to: email,
-        subject: "Your BBQ Ticket 🎟️",
-        html: `
-      <h2>Thanks ${name}!</h2>
-      <p>Your ticket for the BBQ is confirmed.</p>
-      <p>Show this QR code at the entrance:</p>
-      <img src="${qrDataUrl}" alt="QR Code" />
-      <p>Ticket Code: <b>${ticketCode}</b></p>
-    `
-      });
-      console.log(`📧 Ticket email sent to ${email}`);
-    } catch (err) {
-      console.error("❌ Error sending email:", err);
-    }
+    res.json({ received: true });
   }
-
-  res.json({ received: true });
-});
+);
 
 app.use(bodyParser.json());
 app.use(express.static("public"));
@@ -119,17 +131,19 @@ app.post("/create-checkout-session", async (req, res) => {
       mode: "payment",
       payment_method_types: ["card"],
       customer_email: email,
-      line_items: [{
-        price_data: {
-          currency: "cad",
-          unit_amount: 1000, // $10.00 CAD
-          product_data: { name: "BBQ Ticket" }
+      line_items: [
+        {
+          price_data: {
+            currency: "cad",
+            unit_amount: 1000, // $10.00 CAD
+            product_data: { name: "BBQ Ticket" },
+          },
+          quantity: qty,
         },
-        quantity: qty
-      }],
+      ],
       success_url: "https://bbqsignup.onrender.com/success.html",
       cancel_url: "https://bbqsignup.onrender.com/cancel.html",
-      metadata: { name, email, invitedBy, tickets: String(qty) } // we'll use this later in the webhook
+      metadata: { name, email, invitedBy, tickets: String(qty) }, // we'll use this later in the webhook
     });
 
     res.json({ url: session.url });
