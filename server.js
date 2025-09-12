@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 4000;
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
+const fetch = require("node-fetch");
 
 // Stripe webhook endpoint
 app.post("/webhook", express.raw({ type: "application/json" }), async (req, res) => {
