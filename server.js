@@ -83,7 +83,7 @@ app.post(
           text: `Thanks ${name}! Your ticket code is ${ticketCode}. Please show the QR or give this code at entry.`,
           html: `
     <h2>Thanks ${name}!</h2>
-    <p>Your ticket is confirmed.</p>
+    <p>Your ticket is confirmed. We are excited to see you at 6pm today!</p>
     <p>Show this QR code at the entrance:</p>
     <img src="cid:ticketqr" alt="QR Code"/>
     <p>Ticket Code: <b>${ticketCode}</b></p>
@@ -134,7 +134,7 @@ app.post("/create-checkout-session", async (req, res) => {
         {
           price_data: {
             currency: "cad",
-            unit_amount: 1000, // $10.00 CAD
+            unit_amount: 1200, // $12.00 CAD
             product_data: { name: "BBQ Ticket" },
           },
           quantity: qty,
