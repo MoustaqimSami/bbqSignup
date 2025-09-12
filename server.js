@@ -68,6 +68,8 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bbq.html"));
 });
 
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
 // STRIPE PAYMENT INTEGRATION
 
 app.post("/create-checkout-session", async (req, res) => {
