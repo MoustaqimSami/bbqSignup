@@ -1,6 +1,5 @@
 const express = require("express");
 const bodyParser = require("body-parser");
-const fs = require("fs");
 const path = require("path");
 
 const app = express();
@@ -8,8 +7,6 @@ const PORT = process.env.PORT || 4000;
 
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-
-const fetch = require("node-fetch");
 
 // Stripe webhook endpoint
 app.post("/webhook", express.raw({ type: "application/json" }), async (req, res) => {
@@ -66,18 +63,6 @@ app.use(express.static("public"));
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bbq.html"));
-});
-
-app.post("/signup", (req, res) => {
-  const { name, email, invitedBy, tickets } = req.body;
-  if (!name || !email || !invitedBy || !tickets) {
-    return res.status(400).json({ error: "Missing fields" });
-  }
-
-  const row = `"${name}","${email}","${invitedBy}", ${tickets},"${new Date().toISOString()}"\n`;
-  fs.appendFileSync(filePath, row);
-
-  res.json({ success: true, message: "Saved to Excel file" });
 });
 
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
