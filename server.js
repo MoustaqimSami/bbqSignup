@@ -8,6 +8,17 @@ const PORT = process.env.PORT || 4000;
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
+const QRCode = require("qrcode");
+const nodemailer = require("nodemailer");
+
+const transporter = nodemailer.createTransport({
+  service: "gmail", // or "hotmail", "outlook", or custom SMTP
+  auth: {
+    user: process.env.EMAIL_USER, // your email
+    pass: process.env.EMAIL_PASS  // app password
+  }
+});
+
 // Stripe webhook endpoint
 app.post("/webhook", express.raw({ type: "application/json" }), async (req, res) => {
   const sig = req.headers["stripe-signature"];
@@ -28,6 +39,14 @@ app.post("/webhook", express.raw({ type: "application/json" }), async (req, res)
     const session = event.data.object;
     const { name, email, invitedBy, tickets } = session.metadata;
     const ticketCode = session.id; // Stripe session id is unique
+
+    // 1) Generate a QR
+    const qrDataUrl = await QRCode.toDataURL(ticketCode, {
+      errorCorrectionLevel: "M",
+      margin: 1,
+      scale: 5
+    });
+    console.log("🧾 QR generated (data URL length):", qrDataUrl.length);
 
     try {
       const r = await fetch(process.env.SHEET_WEBAPP_URL, {
@@ -52,6 +71,25 @@ app.post("/webhook", express.raw({ type: "application/json" }), async (req, res)
       }
     } catch (err) {
       console.error("Error posting to sheet:", err);
+    }
+
+    // Sending email
+    try {
+      await transporter.sendMail({
+        from: `"2930 Unwin Road BBQs" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Your BBQ Ticket 🎟️",
+        html: `
+      <h2>Thanks ${name}!</h2>
+      <p>Your ticket for the BBQ is confirmed.</p>
+      <p>Show this QR code at the entrance:</p>
+      <img src="${qrDataUrl}" alt="QR Code" />
+      <p>Ticket Code: <b>${ticketCode}</b></p>
+    `
+      });
+      console.log(`📧 Ticket email sent to ${email}`);
+    } catch (err) {
+      console.error("❌ Error sending email:", err);
     }
   }
 
