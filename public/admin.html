@@ -1,62 +1,75 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BBQ Ticket Scanner</title>
-    <script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
-    <link rel="stylesheet" href="admin.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BBQ Ticket Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+  <link rel="stylesheet" href="admin.css" />
 </head>
-
 <body>
-    <div class="card">
-        <h1>Ticket Scanner</h1>
-        <p>Point your camera at the QR.</p>
-        <div id="reader"></div>
-        <div id="result">Waiting for scan…</div>
-        <div><a class="btn" id="scan-again" style="display:none">Scan another</a></div>
-    </div>
+  <div class="card">
+    <h1>Ticket Scanner</h1>
+    <p>Point your camera at a ticket QR code</p>
+    <div id="reader"></div>
+    <div id="result">Waiting for scan…</div>
+    <button id="scan-again" class="primary" style="display:none">Scan another</button>
+  </div>
 
-    <script>
-        let scanner;
+  <script>
+    let html5Qrcode;
 
-        async function verifyTicket(code) {
-            const res = await fetch(`/verify-ticket/${encodeURIComponent(code)}`);
-            const data = await res.json();
-            const result = document.getElementById('result');
-            const btn = document.getElementById('scan-again');
+    function setStatus(text, type) {
+      const result = document.getElementById("result");
+      result.textContent = text;
+      result.className = type || "";
+    }
 
-            if (data.valid) {
-                result.className = 'ok';
-                result.textContent = `✅ Valid: ${data.name} (${data.email})`;
-            } else {
-                result.className = 'bad';
-                const reason = data.reason || 'Invalid or already used';
-                result.textContent = `❌ ${reason}`;
-            }
-            btn.style.display = 'inline-block';
+    async function verifyTicket(code) {
+      try {
+        const res = await fetch(`/verify-ticket/${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (data.valid) {
+          setStatus(`✅ Valid: ${data.name} (${data.email})`, "ok");
+        } else {
+          setStatus(`❌ ${data.reason || "Invalid or already used"}`, "bad");
         }
+      } catch (err) {
+        console.error(err);
+        setStatus("Server error verifying ticket", "bad");
+      }
+    }
 
-        function onScanSuccess(decodedText) {
-            // Stop current scan, verify, then allow re-scan
-            scanner.clear().then(() => verifyTicket(decodedText));
+    async function startScanner() {
+      setStatus("Starting camera…");
+      document.getElementById("scan-again").style.display = "none";
+
+      if (html5Qrcode) {
+        try { await html5Qrcode.stop(); await html5Qrcode.clear(); } catch {}
+      }
+      html5Qrcode = new Html5Qrcode("reader");
+
+      const boxSize = Math.min(280, Math.floor(window.innerWidth * 0.7));
+
+      html5Qrcode.start(
+        { facingMode: "environment" }, // ✅ lets browser choose valid rear cam
+        { fps: 10, qrbox: boxSize },
+        async (decodedText) => {
+          await html5Qrcode.stop();
+          await html5Qrcode.clear();
+          await verifyTicket(decodedText);
+          document.getElementById("scan-again").style.display = "inline-block";
         }
+      ).catch(err => {
+        console.error("Camera start error:", err);
+        setStatus("Camera error: " + (err.message || err), "bad");
+      });
+    }
 
-        function startScanner() {
-            document.getElementById('result').className = '';
-            document.getElementById('result').textContent = 'Waiting for scan…';
-            document.getElementById('scan-again').style.display = 'none';
+    document.getElementById("scan-again").addEventListener("click", startScanner);
 
-            scanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 250 });
-            scanner.render(onScanSuccess);
-        }
-
-        document.getElementById('scan-again').addEventListener('click', startScanner);
-
-        // kick off
-        startScanner();
-    </script>
+    // Start immediately
+    startScanner();
+  </script>
 </body>
-
 </html>
