@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBQ Ticket Scanner</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+    <div class="card">
+        <h1>Ticket Scanner</h1>
+        <p>Point your camera at the QR.</p>
+        <div id="reader"></div>
+        <div id="result">Waiting for scan…</div>
+        <div><a class="btn" id="scan-again" style="display:none">Scan another</a></div>
+    </div>
+
+    <script>
+        let scanner;
+
+        async function verifyTicket(code) {
+            const res = await fetch(`/verify-ticket/${encodeURIComponent(code)}`);
+            const data = await res.json();
+            const result = document.getElementById('result');
+            const btn = document.getElementById('scan-again');
+
+            if (data.valid) {
+                result.className = 'ok';
+                result.textContent = `✅ Valid: ${data.name} (${data.email})`;
+            } else {
+                result.className = 'bad';
+                const reason = data.reason || 'Invalid or already used';
+                result.textContent = `❌ ${reason}`;
+            }
+            btn.style.display = 'inline-block';
+        }
+
+        function onScanSuccess(decodedText) {
+            // Stop current scan, verify, then allow re-scan
+            scanner.clear().then(() => verifyTicket(decodedText));
+        }
+
+        function startScanner() {
+            document.getElementById('result').className = '';
+            document.getElementById('result').textContent = 'Waiting for scan…';
+            document.getElementById('scan-again').style.display = 'none';
+
+            scanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 250 });
+            scanner.render(onScanSuccess);
+        }
+
+        document.getElementById('scan-again').addEventListener('click', startScanner);
+
+        // kick off
+        startScanner();
+    </script>
+</body>
+
+</html>
