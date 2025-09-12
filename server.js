@@ -152,11 +152,10 @@ app.post("/create-checkout-session", async (req, res) => {
   }
 });
 
-// Verify ticket API: proxies to Apps Script (keeps your Sheet URL/secret hidden)
+// Verify ticket API: proxies to Apps Script 
 app.get("/verify-ticket/:code", async (req, res) => {
   const code = req.params.code;
   try {
-    // Include the shared secret so only your server can mark tickets USED
     const url = `${process.env.SHEET_WEBAPP_URL}?action=verify&secret=${encodeURIComponent(process.env.SHEET_SHARED_SECRET)}&code=${encodeURIComponent(code)}`;
 
     const r = await fetch(url);
@@ -164,7 +163,7 @@ app.get("/verify-ticket/:code", async (req, res) => {
     let data;
     try { data = JSON.parse(text); } catch { data = { valid: false, reason: 'Sheet response not JSON' }; }
 
-    res.json(data); // { valid: true/false, name?, email?, reason? }
+    res.json(data);
   } catch (err) {
     console.error("❌ Error verifying ticket:", err);
     res.json({ valid: false, reason: "Server error" });
