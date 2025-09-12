@@ -86,7 +86,7 @@ app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
 app.post("/create-checkout-session", async (req, res) => {
   try {
-    const { name, email, tickets } = req.body || {};
+    const { name, email, invitedBy, tickets } = req.body || {};
     const qty = Number(tickets);
     if (!name || !email || !qty || qty < 1 || qty > 10) {
       return res.status(400).json({ error: "Invalid name/email/tickets" });
