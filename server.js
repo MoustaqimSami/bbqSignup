@@ -44,11 +44,9 @@ app.post(
       const ticketCode = session.id; // Stripe session id is unique
 
       // 1) Generate a QR
-      const qrDataUrl = await QRCode.toDataURL(ticketCode, {
-        errorCorrectionLevel: "M",
-        margin: 1,
-        scale: 5,
-      });
+      const qrDataUrl = await QRCode.toDataURL(ticketCode);
+      const base64Data = qrDataUrl.split(",")[1];
+
       console.log("🧾 QR generated (data URL length):", qrDataUrl.length);
 
       try {
@@ -82,6 +80,7 @@ app.post(
           from: `"2930 Unwin Road BBQs" <${process.env.EMAIL_USER}>`,
           to: email,
           subject: "Your BBQ Ticket 🎟️",
+          text: `Thanks ${name}! Your ticket code is ${ticketCode}. Please show the QR or give this code at entry.`,
           html: `
     <h2>Thanks ${name}!</h2>
     <p>Your ticket is confirmed.</p>
