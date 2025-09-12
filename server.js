@@ -29,7 +29,7 @@ app.post("/webhook", express.raw({ type: "application/json" }), async (req, res)
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object;
-    const { name, email, tickets } = session.metadata;
+    const { name, email, invitedBy, tickets } = session.metadata;
     const ticketCode = session.id; // Stripe session id is unique
 
     try {
@@ -68,26 +68,6 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "bbq.html"));
 });
 
-const filePath = path.join(__dirname, "signups.csv");
-
-if (!fs.existsSync(filePath)) {
-  fs.writeFileSync(filePath, "Name,Email,InvitedBy,Tickets,Timestamp\n");
-}
-
-app.post("/signup", (req, res) => {
-  const { name, email, invitedBy, tickets } = req.body;
-  if (!name || !email || !invitedBy || !tickets) {
-    return res.status(400).json({ error: "Missing fields" });
-  }
-
-  const row = `"${name}","${email}","${invitedBy}", ${tickets},"${new Date().toISOString()}"\n`;
-  fs.appendFileSync(filePath, row);
-
-  res.json({ success: true, message: "Saved to Excel file" });
-});
-
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-
 // STRIPE PAYMENT INTEGRATION
 
 app.post("/create-checkout-session", async (req, res) => {
@@ -112,7 +92,7 @@ app.post("/create-checkout-session", async (req, res) => {
       }],
       success_url: "https://bbqsignup.onrender.com/success.html",
       cancel_url: "https://bbqsignup.onrender.com/cancel.html",
-      metadata: { name, email, tickets: String(qty) } // we'll use this later in the webhook
+      metadata: { name, email, invitedBy, tickets: String(qty) } // we'll use this later in the webhook
     });
 
     res.json({ url: session.url });
