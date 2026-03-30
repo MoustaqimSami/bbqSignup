@@ -1,6 +1,6 @@
 # 🍖 Hosting a BBQ – Ticketing & Check-In System
 
-A **lightweight event ticketing system** for a backyard BBQ at *2930 Unwin Road*.  
+A **lightweight event ticketing system** for a backyard BBQ.  
 Features:
 
 - 🎟️ Ticket sales via Stripe Checkout  
