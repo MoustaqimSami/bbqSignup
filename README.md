@@ -1,4 +1,4 @@
-# 🍖 2930 Unwin Road BBQ – Ticketing & Check-In System
+# 🍖 Hosting a BBQ – Ticketing & Check-In System
 
 A **lightweight event ticketing system** for a backyard BBQ at *2930 Unwin Road*.  
 Features:
